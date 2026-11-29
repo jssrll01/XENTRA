@@ -8,14 +8,14 @@ import EmptyState from '../components/ui/EmptyState';
 import Skeleton from '../components/ui/Skeleton';
 import { useAuth } from '../lib/auth';
 import { useProfile } from '../lib/profile';
-import { getMyPresence, setPresence, listDevices, removeDevice } from '../lib/api';
+import { getMyPresence, setPresence, listDevices, removeDevice, listTrustedDevices, revokeTrustedDevice } from '../lib/api';
 import { ago, fullName } from '../lib/format';
 import { pushSupported, currentSub, enablePush, disablePush } from '../lib/push';
 import { getTheme, applyTheme } from '../lib/theme';
 
 import PrivacyPanel from '../components/PrivacyPanel';
 import { Eye as EyeIcon } from 'lucide-react';
-import { sendResetCode, verifyRecovery, setNewPassword } from '../lib/authApi';
+import { sendResetCode, verifyRecovery, setNewPassword, deviceId } from '../lib/authApi';
 const STATES = [['online', 'Online'], ['dnd', 'Do not disturb'], ['invisible', 'Invisible']];
 const HOURS = [['0', 'Never clears'], ['1', '1 hour'], ['4', '4 hours'], ['24', '24 hours']];
 const THEMES = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']];
@@ -43,6 +43,7 @@ export default function Settings() {
   const [text, setText] = useState('');
   const [hrs, setHrs] = useState('0');
   const [dev, setDev] = useState(null);
+  const [td, setTd] = useState(null);
   const [pw, setPw] = useState('');
   const [pwStep, setPwStep] = useState(0);
   const [code, setCode] = useState('');
@@ -57,7 +58,11 @@ export default function Settings() {
     if (!a.ok || !b.ok) { setErr(a.ok ? b.error : a.error); return; }
     setSt(a.data.status); setExpAt(a.data.status_expires_at || ''); setText(a.data.status_text || ''); setDev(b.data || []); setErr('');
   }, []);
-  useEffect(() => { load(); }, [load]);
+  const loadTd = useCallback(async () => {
+    const r = await listTrustedDevices(deviceId());
+    if (r.ok) setTd(r.data || []); else setTd([]);
+  }, []);
+  useEffect(() => { load(); loadTd(); }, [load, loadTd]);
   useEffect(() => {
     if (pushSupported()) currentSub().then((s) => setPushOn(!!s && Notification.permission === 'granted')).catch(() => {});
   }, []);
@@ -99,6 +104,15 @@ export default function Settings() {
     setBusy(false);
     if (!r.ok) { setErr(r.error); return; }
     setPw(''); setPwStep(0); setNote('Password changed');
+  };
+  const revokeTd = async (d) => {
+    if (!await ask('Remove this trusted device? It will need an emailed code next time.')) return;
+    setBusy(true);
+    const r = await revokeTrustedDevice(d.id);
+    setBusy(false);
+    if (!r.ok) { setErr(r.error); return; }
+    setNote('Device removed');
+    loadTd();
   };
   const drop = async (d) => {
     setBusy(true);
@@ -155,6 +169,18 @@ export default function Settings() {
               <button type="button" className="btn btn-primary btn-sm" disabled={busy || !pwOk.every((c) => c[0])} onClick={changePw}><KeyRound size={16} /> Change password</button>
             </>
           ) : null}
+        </Row>
+        <Row {...R} id="trusted" icon={Smartphone} title="Trusted devices" sub="Skip the emailed code for 30 days" tag={td ? String(td.length) : ''}>
+          {!td ? <Skeleton rows={2} /> : td.length === 0 ? <p className="note">No trusted devices yet.</p> : (
+            <ul className="td-list">
+              {td.map((d) => (
+                <li key={d.id} className="td-item">
+                  <span className="td-txt"><b>{d.label || 'Device'}{(d.current || d.is_current) ? ' (this device)' : ''}</b><span>{d.last_seen_at ? 'Last used ' + ago(d.last_seen_at) : ''}</span></span>
+                  <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => revokeTd(d)}>Remove</button>
+                </li>
+              ))}
+            </ul>
+          )}
         </Row>
         <Row {...R} id="who" icon={EyeIcon} title="Profile Privacy" sub="Who can see or contact you">
           <PrivacyPanel />

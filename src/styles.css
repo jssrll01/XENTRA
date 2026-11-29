@@ -989,3 +989,9 @@ body:has(.cl-back) .sel-list { z-index: 401; }
 .captcha { margin: 4px 0 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .captcha:empty { display: none; }
 .captcha .alert { width: 100%; margin-bottom: 0; }
+.captcha.captcha-local { align-items: stretch; gap: 10px; }
+.captcha-local .cap-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+.captcha-local .cap-row { display: flex; align-items: center; gap: 10px; }
+.captcha-local .cap-img { border-radius: 10px; flex: none; }
+.captcha-local .cap-refresh { flex: none; width: 44px; height: 44px; border: 0; border-radius: 10px; background: rgba(100,116,139,.15); color: inherit; display: grid; place-items: center; cursor: pointer; }
+.captcha-local .cap-input { flex: 1; min-width: 0; height: 52px; border: 1px solid rgba(100,116,139,.3); border-radius: 12px; background: rgba(100,116,139,.1); text-align: center; letter-spacing: .3em; font-weight: 700; font-size: 18px; color: inherit; }

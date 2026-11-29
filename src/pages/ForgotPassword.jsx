@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Mail, KeyRound, Lock, Send, ShieldCheck, RefreshCw } from 'lucide-react';
 import AuthLayout from '../components/AuthLayout';
@@ -6,6 +6,7 @@ import Field from '../components/ui/Field';
 import Button from '../components/ui/Button';
 import { useToast } from '../components/ui/Toast';
 import { sendResetCode, verifyRecovery, setNewPassword } from '../lib/authApi';
+import Captcha from '../components/Captcha';
 
 export default function ForgotPassword() {
   const nav = useNavigate();
@@ -20,6 +21,8 @@ export default function ForgotPassword() {
   const [err, setErr] = useState({});
   const [top, setTop] = useState('');
   const [wait, setWait] = useState(0);
+  const [cap, setCap] = useState('');
+  const capRef = useRef(null);
 
   useEffect(() => {
     if (wait <= 0) return undefined;
@@ -32,8 +35,10 @@ export default function ForgotPassword() {
     setTop('');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setErr({ email: 'Enter a valid email address.' });
     setErr({});
+    if (!cap) return setTop('Complete the security check.');
     setBusy(true);
-    const r = await sendResetCode(email);
+    const r = await sendResetCode(email, cap);
+    if (capRef.current) capRef.current.reset();
     setBusy(false);
     if (!r.ok) return setTop(r.error);
     setStep('reset');
@@ -73,7 +78,8 @@ export default function ForgotPassword() {
       {step === 'email' ? (
         <form onSubmit={sendCode} noValidate>
           <Field icon={Mail} label="Email Address" required type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} error={err.email} autoComplete="email" />
-          <Button type="submit" block loading={busy} icon={Send}>Send code</Button>
+          <Captcha ref={capRef} onToken={setCap} />
+          <Button type="submit" block loading={busy} disabled={!cap} icon={Send}>Send code</Button>
         </form>
       ) : (
         <form onSubmit={reset} noValidate>
@@ -84,6 +90,7 @@ export default function ForgotPassword() {
           )}
           <Field icon={Lock} label="New Password" required type="password" placeholder="Create a strong password" value={pw} onChange={(e) => setPw(e.target.value)} error={err.pw} autoComplete="new-password" />
           <Field icon={Lock} label="Confirm Password" required type="password" placeholder="Confirm your password" value={pw2} onChange={(e) => setPw2(e.target.value)} error={err.pw2} autoComplete="new-password" />
+          {!verified ? <Captcha ref={capRef} onToken={setCap} /> : null}
           <Button type="submit" block loading={busy} icon={ShieldCheck}>Update password</Button>
           {!verified ? (
             <Button type="button" variant="ghost" block icon={RefreshCw} disabled={wait > 0 || busy} onClick={sendCode} style={{ marginTop: 8 }}>{wait > 0 ? 'Resend code in ' + wait + 's' : 'Resend code'}</Button>

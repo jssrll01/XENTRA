@@ -23,7 +23,7 @@ services:
         value: camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=()
       - path: /*
         name: Content-Security-Policy-Report-Only
-        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' https://xdgrtksmogwigoopqokv.supabase.co wss://xdgrtksmogwigoopqokv.supabase.co https://*.livekit.cloud wss://*.livekit.cloud; base-uri 'self'; form-action 'self'; object-src 'none'"
+        value: "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' https://challenges.cloudflare.com https://xdgrtksmogwigoopqokv.supabase.co wss://xdgrtksmogwigoopqokv.supabase.co https://*.livekit.cloud wss://*.livekit.cloud; frame-src https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; object-src 'none'"
     envVars:
       - key: VITE_SUPABASE_URL
         sync: false

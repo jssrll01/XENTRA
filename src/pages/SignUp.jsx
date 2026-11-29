@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { User, AtSign, Mail, Phone, Lock, UserPlus, ShieldCheck } from 'lucide-react';
 import AuthLayout from '../components/AuthLayout';
 import Field from '../components/ui/Field';
 import Button from '../components/ui/Button';
 import { signUpEmail, normEmail } from '../lib/authApi';
+import Captcha from '../components/Captcha';
 import { emailCheck, domainText, loadSignupConfig } from '../lib/config';
 
 const check = (f) => {
@@ -27,6 +28,8 @@ export default function SignUp() {
   const [err, setErr] = useState({});
   const [top, setTop] = useState('');
   const [busy, setBusy] = useState(false);
+  const [cap, setCap] = useState('');
+  const capRef = useRef(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   const submit = async (e) => {
@@ -35,8 +38,10 @@ export default function SignUp() {
     const v = check(f);
     setErr(v);
     if (Object.keys(v).length) return;
+    if (!cap) return setTop('Complete the security check.');
     setBusy(true);
-    const r = await signUpEmail(f);
+    const r = await signUpEmail(f, cap);
+    if (capRef.current) capRef.current.reset();
     setBusy(false);
     if (!r.ok) return setTop(r.error);
     nav('/verify-email?email=' + encodeURIComponent(normEmail(f.email)));
@@ -52,7 +57,8 @@ export default function SignUp() {
         <Field icon={Phone} label="Phone (optional)" type="tel" placeholder="Enter your phone number" value={f.phone} onChange={set('phone')} error={err.phone} autoComplete="tel" />
         <Field icon={Lock} label="Password" required type="password" placeholder="Create a strong password" value={f.password} onChange={set('password')} error={err.password} autoComplete="new-password" />
         <Field icon={Lock} label="Confirm Password" required type="password" placeholder="Confirm your password" value={f.confirm} onChange={set('confirm')} error={err.confirm} autoComplete="new-password" />
-        <Button type="submit" block loading={busy} icon={UserPlus}>Create Account</Button>
+        <Captcha ref={capRef} onToken={setCap} />
+        <Button type="submit" block loading={busy} disabled={!cap} icon={UserPlus}>Create Account</Button>
       </form>
       <div className="note"><ShieldCheck size={26} /><div><b>Your data is protected</b>Passwords are encrypted and we verify every email with a code.</div></div>
     </AuthLayout>

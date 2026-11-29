@@ -29,6 +29,7 @@ const HOLD_MS = 300;
 function useHold(go) {
   const timer = useRef(null);
   const start = useRef(null);
+  const fired = useRef(false);
   const [active, setActive] = useState('');
   const stop = () => { clearTimeout(timer.current); timer.current = null; setActive(''); };
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -36,9 +37,10 @@ function useHold(go) {
     onPointerDown: (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       start.current = { x: e.clientX, y: e.clientY };
+      fired.current = false;
       setActive(to);
       clearTimeout(timer.current);
-      timer.current = setTimeout(() => { timer.current = null; setActive(''); go(to); }, HOLD_MS);
+      timer.current = setTimeout(() => { timer.current = null; fired.current = true; setActive(''); go(to); }, HOLD_MS);
     },
     onPointerMove: (e) => {
       if (timer.current && start.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 10) stop();
@@ -46,6 +48,7 @@ function useHold(go) {
     onPointerUp: stop,
     onPointerLeave: stop,
     onPointerCancel: stop,
+    onClick: () => { if (fired.current) { fired.current = false; return; } go(to); },
     onContextMenu: (e) => e.preventDefault(),
     onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(to); } },
   });
@@ -125,7 +128,6 @@ export default function Home() {
 
       <section className="glass card" aria-label="Planner">
         <div className="card-head"><h2><span className="sec-ic"><ListChecks size={18} /></span>Planner</h2></div>
-        <p className="tm-hint">Press and hold a row to open it.</p>
         <div className="rows">
           {PLANNER.map(([to, label, hint, Icon]) => (
             <button type="button" className={'row hm-hold' + (active === to ? ' on' : '')} key={to} {...bind(to)}>

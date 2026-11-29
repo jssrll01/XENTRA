@@ -286,3 +286,6 @@ export const deleteNote = (id) => call('delete_note', { p_id: id });
 export const deleteOrg = (org, confirm) => call('delete_org', { p_org: org, p_confirm: confirm });
 export const deleteTeam = (team, confirm) => call('delete_team', { p_team: team, p_confirm: confirm });
 export const deleteGroup = (cid, confirm) => call('delete_group', { p_conversation: cid, p_confirm: confirm });
+
+export const listTrustedDevices = (device) => call('list_trusted_devices', { p_device: device || null });
+export const revokeTrustedDevice = (id) => call('revoke_trusted_device', { p_id: id });

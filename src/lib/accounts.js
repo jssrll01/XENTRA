@@ -118,14 +118,24 @@ export async function switchAccount(uid, opts = {}) {
   return { ok: true };
 }
 
-export async function addAccountSignIn(email, password) {
+export async function addAccountSignIn(email, password, captcha) {
   const d = await dropPush();
   if (!d.ok) return d;
-  const r = await signIn(email, password);
+  const r = await signIn(email, password, captcha);
   if (!r.ok) { restorePush(); return r; }
+  if (r.needsCode) return r;
   flagSwitch();
   window.location.assign('/home');
   return { ok: true };
+}
+
+export function finishAddAccount() {
+  flagSwitch();
+  window.location.assign('/home');
+}
+
+export function cancelAddAccount() {
+  restorePush();
 }
 
 export async function signOutActive() {

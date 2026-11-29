@@ -25,7 +25,7 @@ const wrap = async (fn) => {
 export const normEmail = (e) => String(e || '').trim().toLowerCase();
 
 let memDevice = null;
-const deviceId = () => {
+export const deviceId = () => {
   try {
     let d = localStorage.getItem('xentra-device');
     if (!d) { d = crypto.randomUUID(); localStorage.setItem('xentra-device', d); }
@@ -41,6 +41,7 @@ const guard = async (body) => {
     const { data, error } = await supabase.functions.invoke('auth-guard', { body: { ...body, device: deviceId() } });
     if (error || !data) return { ok: false, error: 'Sign-in service is unavailable. Please try again.' };
     if (!data.ok) return { ok: false, code: data.code, error: data.error, retry_after: data.retry_after };
+    if (data.needs_code) return { ok: true, needsCode: true, ticket: data.ticket };
     if (data.session) {
       const s = await supabase.auth.setSession(data.session);
       if (s.error) return { ok: false, error: msg(s.error) };
@@ -53,12 +54,12 @@ const guard = async (body) => {
 };
 
 
-export async function signUpEmail(f) {
+export async function signUpEmail(f, captcha) {
   const parts = f.name.trim().split(/\s+/);
   const r = await wrap(() => supabase.auth.signUp({
     email: normEmail(f.email),
     password: f.password,
-    options: { data: { username: f.username.trim().toLowerCase(), first_name: parts[0], last_name: parts.slice(1).join(' '), phone: f.phone.trim() || null } },
+    options: { captchaToken: captcha || undefined, data: { username: f.username.trim().toLowerCase(), first_name: parts[0], last_name: parts.slice(1).join(' '), phone: f.phone.trim() || null } },
   }));
   const u = r.ok && r.data.user;
   if (u && Array.isArray(u.identities) && u.identities.length === 0) return { ok: false, error: msg('already registered') };
@@ -66,16 +67,18 @@ export async function signUpEmail(f) {
 }
 
 export const verifySignup = (email, code) => guard({ action: 'verify', type: 'signup', email: normEmail(email), code: String(code).replace(/\D/g, '') });
-export const resendCode = (email) => wrap(() => supabase.auth.resend({ type: 'signup', email: normEmail(email) }));
+export const resendCode = (email, captcha) => wrap(() => supabase.auth.resend({ type: 'signup', email: normEmail(email), options: { captchaToken: captcha || undefined } }));
 
-export async function signIn(email, password) {
-  const r = await guard({ action: 'signin', email: normEmail(email), password });
+export async function signIn(email, password, captcha) {
+  const r = await guard({ action: 'signin', email: normEmail(email), password, captcha: captcha || undefined });
   
   return r;
 }
 
 export const signOutApi = () => wrap(() => supabase.auth.signOut({ scope: 'local' }));
 
-export const sendResetCode = (email) => wrap(() => supabase.auth.resetPasswordForEmail(normEmail(email)));
+export const sendResetCode = (email, captcha) => wrap(() => supabase.auth.resetPasswordForEmail(normEmail(email), { captchaToken: captcha || undefined }));
 export const verifyRecovery = (email, code) => guard({ action: 'verify', type: 'recovery', email: normEmail(email), code: String(code).replace(/\D/g, '') });
 export const setNewPassword = (password) => wrap(() => supabase.auth.updateUser({ password }));
+export const sendLoginCode = (email, ticket, captcha) => guard({ action: 'sendcode', email: normEmail(email), ticket, captcha });
+export const verifyLoginCode = (email, code, ticket) => guard({ action: 'login', email: normEmail(email), code: String(code).replace(/\D/g, ''), ticket });

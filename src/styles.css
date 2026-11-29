@@ -985,3 +985,7 @@ body:has(.cl-back) .sel-list { z-index: 401; }
 .sc-btns, .sc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .sc-actions { justify-content: flex-end; margin-top: 8px; }
 .sc-row + .btn-block, .sc-form .sc-note { margin-top: 12px; }
+/* captcha */
+.captcha { margin: 4px 0 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.captcha:empty { display: none; }
+.captcha .alert { width: 100%; margin-bottom: 0; }
